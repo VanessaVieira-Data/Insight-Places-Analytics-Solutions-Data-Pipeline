@@ -40,23 +40,22 @@ This initiative followed the **Kanban methodology** to structure data engineerin
   * **`reviews`:** Integrated relational `booking_id` FK and timestamp (`created_at`) to link feedback directly to completed stays, standardizing qualitative fields (`review_text`, `host_review`) in English for future NLP analytics.
 * **ETL Pipeline & Data Governance:** Implemented automated integrity checks ($1:N$ cardinality validation, null key auditing) and secured database credentials using environment variables (`.env` via `python-dotenv`).
 
+#### 📊 MySQL Analytical & Governance Layer (Completed)
+* **Niche 1 — Owners Performance & Portfolio (`niche_1_owners_performance_portfolio.sql`):** Active `'House'` host lookup, portfolio tiering (`Multi-Property`, `Single-Property`, `No Listings`), financial/operational booking breakdowns, above-average revenue filtering, `DENSE_RANK()` leader-gap analysis, and the `vw_owners_performance` view.
+* **Niche 2 — Customer Behavior & CLV (`niche_2_customer_behavior_clv.sql`):** Above-global-average spender identification, `vw_customer_lifetime_value` view, stay/ticket metrics by `travel_profile`, recurrence segmentation (`One-time`, `Repeat`, `VIP/Loyal`), `ROW_NUMBER()` onboarding-to-retention sequencing, preferred vs. actual payment method gap analysis, and a unified `UNION ALL` contact directory.
+* **Niche 3 — Listings Performance & Asset Analytics (`niche_3_listings_performance_asset_analytics.sql`):** Geographic activation rates, base daily rate distributions by `property_type`, unbooked listing audits (overall and by `is_active`), completed revenue benchmarks, `vw_listings_performance` view, per-listing variance via `AVG() OVER (PARTITION BY ...)`, and rating/sample reliability queries.
+* **Niche 4 — Financials & Seasonality Performance (`niche_4_financials_seasonality_performance.sql`):** Monthly `MoM` growth with `LAG()`, running-total revenue with a status-audit query proving the necessity of filtering `'Completed'`, Southern Hemisphere seasonality regimes, expected-vs-actual pricing audits, and payment-method completion/cancellation leakage analysis.
+* **Niche 5 — Guest Satisfaction & Experience Proxy (`niche_5_guest_satisfaction_experience_proxy.sql`):** 1–5 star NPS-proxy buckets, critical-rating alerts (`HAVING COUNT >= 10` and `AVG < 3.50`), host gap benchmarking (`±0.30` stars with `RANK()`), review engagement tiers, `vw_guest_satisfaction_quality` view, and completed-booking review conversion checks.
+* **Niche 6 — Operational Governance & Safe Simulation (`niche_6_operational_governance_stored_procedures.sql`):**
+  * **`sp_simulate_price_adjustment_by_quality`:** Enforces input bounds (`[-50.00, +50.00]`) via `SIGNAL SQLSTATE '45000'` and applies a read-only quality gate blocking price increases on under-threshold or unreviewed listings while allowing discounts.
+  * **`sp_get_customer_summary`:** Uses `IN`/`OUT` parameters, single-pass `SELECT ... INTO` aggregation, and `COALESCE` null-guarding validated against active (`'1000'`) and non-existent/no-booking (`'999999'`) customers.
+
 ---
 
 ### 🔍 Future Roadmap & Upcoming Phases
 
-#### 📊 MySQL Advanced Analytics & Data Layer
-- [ ] **Advanced SQL Analytics (`01_advanced_analytics.sql`)**
-  * **Goal:** Develop complex SQL analytical scripts to uncover strategic business insights regarding customer lifetime behavior, churn, host performance, and dynamic pricing strategies.
-  * **Key Technical Features:**
-    * **Advanced Window Functions:** Apply `LAG()` and `LEAD()` for Period-over-Period ($MoM$) comparative growth and booking interval analysis; leverage `ROW_NUMBER()` and `DENSE_RANK()` to rank top-performing hosts and flag high-demand ("star") properties vs. underperforming listings.
-    * **CTEs & Conditional Aggregations:** Build multi-stage query pipelines with `WITH` clauses and conditional metrics (`CASE WHEN` + aggregations) to evaluate occupancy rates, length-of-stay distribution, and cancellation drivers.
-    * **Dynamic SQL & Stored Procedures:** Automate recurring reporting tasks using parameterized Stored Procedures via `PREPARE` and `EXECUTE` statements for safe dynamic execution.
-- [ ] **Database Views Creation for BI Integration (`02_create_views.sql`)**
-  * **Goal:** Instantiate modular relational views (`CREATE VIEW`) to optimize query consumption, encapsulating complex joins and business logic into a clean, performant data layer for Power BI.
-  * **Key Highlights:** Encapsulate multi-table CTEs and revenue KPIs; decouple presentation layer from transactional schemas to protect underlying table architecture.
-
 #### 📈 Power BI (Executive Insights & Visualizations)
-- [ ] **Direct View Connection:** Establish an optimized direct connection to MySQL analytical views.
+- [ ] **Direct View / Analytical Layer Connection:** Connect Power BI to `vw_owners_performance`, `vw_customer_lifetime_value`, `vw_listings_performance`, and `vw_guest_satisfaction_quality` (plus base tables as needed).
 - [ ] **Multidimensional Modeling (Star Schema):** Build dimension and fact tables, including a native calendar table (`dData`).
 - [ ] **Advanced DAX Measures:** Formulate measures for total revenue, rolling occupancy rates, average daily rate (ADR), revenue per available room (RevPAR), and Yield Management.
 - [ ] **Executive Dashboard Design:** Deliver interactive visual dashboards tailored for C-level executive decision-making.
@@ -101,24 +100,25 @@ Esta iniciativa seguiu a **metodologia Kanban** para estruturar as tarefas de en
   * **`reviews`:** Conexão relacional com a chave estrangeira `booking_id` e data (`created_at`) para vincular avaliações a estadias concluídas, padronizando os comentários (`review_text`, `host_review`) para o inglês.
 * **Pipeline ETL & Governança de Dados:** Implementação de validações automatizadas de integridade (relacionamentos $1:N$, auditoria de chaves nulas) e proteção de credenciais de acesso através de variáveis de ambiente (`.env` via `python-dotenv`).
 
+#### 📊 Camada Analítica & Governança em MySQL (Concluída)
+* **Nicho 1 — Desempenho de Proprietários e Portfólio (`niche_1_owners_performance_portfolio.sql`):** Consulta de anfitriões com `'House'` ativa, faixas de portfólio (`Multi-Property`, `Single-Property`, `No Listings`), detalhamento financeiro/operacional de reservas, filtro acima da média de receita, ranking com `DENSE_RANK()` e *gap* para o líder, além da *view* `vw_owners_performance`.
+* **Nicho 2 — Comportamento de Clientes e CLV (`niche_2_customer_behavior_clv.sql`):** Identificação de clientes acima da média global, *view* `vw_customer_lifetime_value`, ticket e estadia por `travel_profile`, segmentação de recorrência (`One-time`, `Repeat`, `VIP/Loyal`), sequência de jornada com `ROW_NUMBER()`, comparação entre meio de pagamento preferido e efetivo e diretório unificado com `UNION ALL`.
+* **Nicho 3 — Desempenho de Imóveis e Ativos (`niche_3_listings_performance_asset_analytics.sql`):** Taxa de ativação geográfica, distribuição da diária base por `property_type`, auditoria de imóveis sem reservas (geral e por `is_active`), receita de reservas concluídas, *view* `vw_listings_performance`, variação frente à média do imóvel (`AVG() OVER (PARTITION BY ...)`) e confiabilidade de avaliações.
+* **Nicho 4 — Financeiro e Sazonalidade (`niche_4_financials_seasonality_performance.sql`):** Evolução mensal e `MoM` com `LAG()`, acumulado progressivo com auditoria de status (evidenciando o impacto do filtro `'Completed'`), regimes de sazonalidade do Hemisfério Sul, comparação entre diária base e preço praticado e análise de conclusão/cancelamento por pagamento.
+* **Nicho 5 — Satisfação do Hóspede e Proxy de NPS (`niche_5_guest_satisfaction_experience_proxy.sql`):** Distribuição 1–5 estrelas em faixas de sentimento, alertas críticos (`HAVING COUNT >= 10` e `AVG < 3.50`), *gap* frente ao benchmark global (`±0,30` com `RANK()`), faixas de engajamento, *view* `vw_guest_satisfaction_quality` e conversão de *reviews* sobre estadias concluídas.
+* **Nicho 6 — Governança Operacional e Simulação Segura (`niche_6_operational_governance_stored_procedures.sql`):**
+  * **`sp_simulate_price_adjustment_by_quality`:** Valida a faixa de ajuste (`[-50.00, +50.00]`) via `SIGNAL SQLSTATE '45000'` e aplica *quality gate* somente leitura bloqueando aumentos em imóveis abaixo do piso ou sem avaliações, sem impedir descontos.
+  * **`sp_get_customer_summary`:** Utiliza parâmetros `IN`/`OUT`, agregação única com `SELECT ... INTO` e blindagem `COALESCE`, validada para cliente ativo (`'1000'`) e cliente sem histórico/inexistente (`'999999'`).
+
 ---
 
 ### 🔍 Próximos Passos & Roadmap Futuro
 
-#### 📊 MySQL Advanced Analytics & Camada de Dados
-- [ ] **Análise Avançada em SQL (`01_advanced_analytics.sql`)**
-  * **Objetivo:** Desenvolver scripts SQL complexos para extrair insights estratégicos sobre comportamento de clientes, retenção (*churn*), ciclo de vida dos anfitriões e precificação dinâmica.
-  * **Destaques Técnicos:**
-    * **Advanced Window Functions:** Aplicação de `LAG()` e `LEAD()` para análise de crescimento comparativo período a período ($MoM$) e variação de tarifas; uso de `ROW_NUMBER()` e `DENSE_RANK()` para ranqueamento de anfitriões e identificação de anúncios "estrela" (alta demanda) vs. propriedades de baixa ocupação.
-    * **CTEs & Conditional Aggregations:** Construção de pipelines de consulta em múltiplas etapas com cláusulas `WITH` e métricas condicionais (`CASE WHEN` + agregações) para cálculo de taxa de ocupação, tempo de permanência e comportamento de cancelamento.
-    * **Dynamic SQL & Stored Procedures:** Automação de relatórios recorrentes via Stored Procedures parametrizadas, utilizando instruções `PREPARE` e `EXECUTE` para manipulação dinâmica de dados com total segurança.
-- [ ] **Criação de Camada de Views para BI (`02_create_views.sql`)**
-  * **Objetivo:** Estruturar Views relacionais (`CREATE VIEW`) para otimizar o consumo de dados, encapsulando regras de negócio complexas e servindo como uma camada limpa e performática para o Power BI.
-  * **Destaques:** Encapsulamento de *joins* complexos, agregações via CTEs e KPIs de faturamento; desacoplamento da camada de relatórios em relação às tabelas transacionais.
-
 #### 📈 Power BI (Insights Estratégicos & Visualização)
-- [ ] **Conexão Direta:** Integração otimizada com as Views analíticas instanciadas no MySQL.
+- [ ] **Conexão Direta / Camada Analítica:** Conectar o Power BI às *views* `vw_owners_performance`, `vw_customer_lifetime_value`, `vw_listings_performance` e `vw_guest_satisfaction_quality` (e tabelas base quando necessário).
 - [ ] **Modelagem Multidimensional (Star Schema):** Estruturação do modelo relacional (tabelas fato e dimensão) e criação de tabela de calendário nativa (`dData`).
 - [ ] **Cálculos Avançados em DAX:** Desenvolvimento de medidas para faturamento total, taxa de ocupação móvel, ticket médio por reserva e *Yield Management*.
 - [ ] **Executive Dashboard Design:** Construção de relatórios interativos e dinâmicos focados na tomada de decisão executiva da **Insight Places**.
+```[cite: 6, 7, 8, 9, 10, 11, 12]
+
 
